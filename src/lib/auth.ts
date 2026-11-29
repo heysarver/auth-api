@@ -354,6 +354,14 @@ export const auth = betterAuth({
   // User configuration with plural table names per CODE_GUIDE.md
   user: {
     modelName: "users",
+    // Account deletion. Better Auth refuses POST /delete-user unless this is
+    // enabled, which is what App Store review 5.1.1(v) requires of any app that
+    // lets a user create an account. The endpoint still demands a valid session,
+    // and the caller may confirm with the account password. Deleting the user row
+    // cascades to its accounts, sessions and verifications.
+    deleteUser: {
+      enabled: true,
+    },
     additionalFields: {
       organizationId: {
         type: "string",
