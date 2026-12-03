@@ -195,17 +195,40 @@ Need help? Contact us at ${supportEmail}
 export async function sendEmail(options: EmailOptions): Promise<void> {
   const { sendgridApiKey, appName, productionDomain, sendgridFromEmail, sendgridFromName } = EMAIL_CONFIG;
 
+  // Only the production environment may deliver to a real inbox. Staging runs
+  // the same SendGrid account as production, so a throwaway sign-up there lands
+  // a hard bounce against the sending domain and costs sender reputation that
+  // production pays for. Deliver to the sink address instead and keep the
+  // intended recipient in the subject so the message stays traceable.
+  //
+  // An unset APP_ENVIRONMENT keeps the previous behavior, so local runs and the
+  // unit suite are unaffected. Every deployed environment sets it.
+  const appEnvironment = (process.env.APP_ENVIRONMENT ?? "").trim().toLowerCase();
+  const deliverToRealRecipients =
+    appEnvironment === "" || appEnvironment === "production";
+  const sinkAddress = process.env.EMAIL_SINK_ADDRESS ?? EMAIL_CONFIG.supportEmail;
+  const recipient = deliverToRealRecipients ? options.to : sinkAddress;
+  const subject = deliverToRealRecipients
+    ? options.subject
+    : `[${appEnvironment} -> ${options.to}] ${options.subject}`;
+
+  if (!deliverToRealRecipients) {
+    console.log(
+      `staging-email-sink: ${appEnvironment} message for ${options.to} redirected to ${sinkAddress}`
+    );
+  }
+
   // SMTP path (Mailpit in dev, or any SMTP server configured via SMTP_HOST)
   if (smtpTransport) {
     try {
       await smtpTransport.sendMail({
         from: EMAIL_CONFIG.smtpFrom,
-        to: options.to,
-        subject: options.subject,
+        to: recipient,
+        subject,
         text: options.text,
         html: options.html,
       });
-      console.log(`✅ Email sent via SMTP to ${options.to}`);
+      console.log(`✅ Email sent via SMTP to ${recipient}`);
     } catch (error) {
       console.error('❌ SMTP send error:', error);
       throw error;
@@ -223,12 +246,12 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
   }
 
   const msg: any = {
-    to: options.to,
+    to: recipient,
     from: {
       email: sendgridFromEmail || `noreply@${productionDomain}`,
       name: sendgridFromName || appName
     },
-    subject: options.subject,
+    subject,
   };
 
   // Add content or template
