@@ -55,6 +55,55 @@ interface EmailOptions {
 }
 
 /**
+ * Domains that cannot receive mail. Sending to one wastes quota, produces a
+ * bounce in some providers, and proves nothing. Test lanes use these on purpose,
+ * so they are blocked outright in a deployed environment.
+ */
+const RESERVED_RECIPIENT_SUFFIXES = [
+  "example.com",
+  "example.net",
+  "example.org",
+  ".test",
+  ".invalid",
+  ".example",
+  ".localhost",
+];
+
+function recipientDomain(address: string): string {
+  const at = address.lastIndexOf("@");
+  return at === -1 ? "" : address.slice(at + 1).trim().toLowerCase();
+}
+
+function isReservedRecipient(address: string): boolean {
+  const domain = recipientDomain(address);
+  return RESERVED_RECIPIENT_SUFFIXES.some(
+    (suffix) => domain === suffix || domain.endsWith(suffix)
+  );
+}
+
+/**
+ * Explicit test-account suppression. Entries are exact addresses or "@domain"
+ * entries, comma separated, so an agent probe that has to use a real domain can
+ * be silenced without teaching the mailer to guess.
+ */
+function isSuppressedRecipient(address: string): boolean {
+  const configured = (process.env.EMAIL_SUPPRESSED_RECIPIENTS ?? "").trim();
+  if (!configured) return false;
+
+  const target = address.trim().toLowerCase();
+  const domain = recipientDomain(target);
+
+  return configured
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean)
+    .some((entry) =>
+      entry.startsWith("@") ? domain === entry.slice(1) : entry === target
+    );
+}
+
+
+/**
  * Generate verification email HTML using cached config
  */
 export function getVerificationEmailHtml(verificationUrl: string): string {
@@ -207,6 +256,24 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
   const deliverToRealRecipients =
     appEnvironment === "" || appEnvironment === "production";
   const sinkAddress = process.env.EMAIL_SINK_ADDRESS ?? EMAIL_CONFIG.supportEmail;
+
+  // A test lane must not cost sender reputation. Two rules, both silent:
+  // an explicitly suppressed address or domain never sends, and a deployed
+  // environment never sends to a domain that cannot receive mail. An unset
+  // APP_ENVIRONMENT keeps local runs and the unit suite unchanged.
+  const suppressionReason = isSuppressedRecipient(options.to)
+    ? "suppressed-recipient"
+    : appEnvironment !== "" && isReservedRecipient(options.to)
+      ? "reserved-domain"
+      : null;
+
+  if (suppressionReason) {
+    console.log(
+      `email-suppressed: ${options.to} (${suppressionReason})`
+    );
+    return;
+  }
+
   const recipient = deliverToRealRecipients ? options.to : sinkAddress;
   const subject = deliverToRealRecipients
     ? options.subject
