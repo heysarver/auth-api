@@ -29,6 +29,7 @@ describe("sendEmail environment guard", () => {
     delete process.env.SMTP_PORT;
     delete process.env.SMTP_FROM;
     delete process.env.EMAIL_SINK_ADDRESS;
+    delete process.env.EMAIL_SUPPRESSED_RECIPIENTS;
     delete process.env.APP_ENVIRONMENT;
     process.env.SENDGRID_API_KEY = "test-api-key";
     process.env.SENDGRID_FROM_EMAIL = "noreply@morningshepherd.com";
@@ -62,7 +63,7 @@ describe("sendEmail environment guard", () => {
 
     const { sendEmail } = await import("../../lib/email.js");
     await sendEmail({
-      to: "probe@example.test",
+      to: "probe@gmail.com",
       subject: "Verify your email",
       text: "verify",
     });
@@ -97,6 +98,66 @@ describe("sendEmail environment guard", () => {
     const message = mockSendGridSend.mock.calls[0][0];
     expect(message.to).toBe("local@example.test");
     expect(message.subject).toBe("Verify your email");
+  });
+
+  it("never sends to an explicitly suppressed address", async () => {
+    process.env.APP_ENVIRONMENT = "production";
+    process.env.EMAIL_SUPPRESSED_RECIPIENTS =
+      "iris.su1113.su.proper@gmail.com,@probe.morningshepherd.test";
+
+    const { sendEmail } = await import("../../lib/email.js");
+    await sendEmail({
+      to: "iris.su1113.su.proper@gmail.com",
+      subject: "Verify your email",
+      text: "verify",
+    });
+
+    expect(mockSendGridSend).not.toHaveBeenCalled();
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringContaining("email-suppressed")
+    );
+  });
+
+  it("suppresses a whole domain for test lanes", async () => {
+    process.env.APP_ENVIRONMENT = "staging";
+    process.env.EMAIL_SUPPRESSED_RECIPIENTS = "@probe.morningshepherd.test";
+
+    const { sendEmail } = await import("../../lib/email.js");
+    await sendEmail({
+      to: "run-20261130-1@probe.morningshepherd.test",
+      subject: "Verify your email",
+      text: "verify",
+    });
+
+    expect(mockSendGridSend).not.toHaveBeenCalled();
+  });
+
+  it("blocks a reserved domain in a deployed environment", async () => {
+    process.env.APP_ENVIRONMENT = "staging";
+
+    const { sendEmail } = await import("../../lib/email.js");
+    await sendEmail({
+      to: "probe@example.invalid",
+      subject: "Verify your email",
+      text: "verify",
+    });
+
+    expect(mockSendGridSend).not.toHaveBeenCalled();
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringContaining("reserved-domain")
+    );
+  });
+
+  it("still allows a reserved domain locally so Mailpit keeps working", async () => {
+    const { sendEmail } = await import("../../lib/email.js");
+    await sendEmail({
+      to: "dev@example.test",
+      subject: "Verify your email",
+      text: "verify",
+    });
+
+    const message = mockSendGridSend.mock.calls[0][0];
+    expect(message.to).toBe("dev@example.test");
   });
 
   it("redirects the SMTP path too", async () => {
