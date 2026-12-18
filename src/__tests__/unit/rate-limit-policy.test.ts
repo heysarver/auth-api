@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   betterAuthRateLimitCustomRules,
+  betterAuthRateLimitMax,
   skipsSharedIpRateLimit,
 } from "../../lib/rate-limit-policy.js";
 
@@ -29,5 +30,19 @@ describe("browser authentication rate-limit policy", () => {
     // remain covered by both the shared limiter and Better Auth's limiter.
     expect(skipsSharedIpRateLimit("/get-session")).toBe(false);
     expect("/get-session" in betterAuthRateLimitCustomRules).toBe(false);
+  });
+
+
+  it("keeps the strict bucket for production and grants staging more headroom", () => {
+    expect(
+      betterAuthRateLimitMax({ APP_ENVIRONMENT: "production", NODE_ENV: "production" }),
+    ).toBe(100);
+    expect(
+      betterAuthRateLimitMax({ APP_ENVIRONMENT: "staging", NODE_ENV: "production" }),
+    ).toBe(1000);
+    expect(
+      betterAuthRateLimitMax({ NODE_ENV: "production" }),
+    ).toBe(100);
+    expect(betterAuthRateLimitMax({ NODE_ENV: "development" })).toBe(1000);
   });
 });

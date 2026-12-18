@@ -6,7 +6,7 @@ import { postgresPoolMaximum } from "./database-config.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "./email.js";
 import { resolveGoogleRedirectURI } from "./oauth-config.js";
 import { redis } from "./redis.js";
- import { betterAuthRateLimitCustomRules } from "./rate-limit-policy.js";
+ import { betterAuthRateLimitCustomRules, betterAuthRateLimitMax } from "./rate-limit-policy.js";
  import { createDisabledUserSessionGuard } from "./session-security.js";
  import { buildAdvancedCookieOptions } from "./cookie-config.js";
 import { applyMarketKitOAuthExtension } from "./marketkit-oauth-provider.js";
@@ -395,7 +395,7 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     window: 60, // seconds
-    max: process.env.NODE_ENV === "production" ? 100 : 300, // requests per window
+    max: betterAuthRateLimitMax(), // requests per 60 s window
     customRules: betterAuthRateLimitCustomRules,
   },
 
