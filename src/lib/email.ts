@@ -305,10 +305,11 @@ export async function sendEmail(options: EmailOptions): Promise<void> {
 
   // If SendGrid is not configured either, log and return (for development)
   if (!sendgridApiKey) {
+    // No transport configured (development): log only the envelope, never the
+    // body. Reset mails carry a working token in their body.
     console.log('📧 Email would be sent (no transport configured):');
     console.log('To:', options.to);
     console.log('Subject:', options.subject);
-    if (options.text) console.log('Text:', options.text.slice(0, 200));
     return;
   }
 
