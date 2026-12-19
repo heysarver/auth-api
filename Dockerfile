@@ -30,6 +30,18 @@ RUN npm run build
 # Stage 2: Production
 FROM node:${NODE_VERSION} AS production
 
+# OCI metadata. org.opencontainers.image.source links the GHCR package to this
+# repository, which is what lets the publish workflow push to it. The publish
+# workflow adds version, revision and created labels; these stay correct for a
+# local build too.
+LABEL org.opencontainers.image.source="https://github.com/heysarver/auth-api" \
+      org.opencontainers.image.title="auth-api" \
+      org.opencontainers.image.description="Authentication API built on Express and better-auth" \
+      org.opencontainers.image.licenses="MIT"
+
+# Production default for a standalone container. A chart may also set it.
+ENV NODE_ENV=production
+
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001

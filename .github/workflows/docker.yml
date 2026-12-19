@@ -1,12 +1,12 @@
 name: Docker build
 
-# The Dockerfile is the deploy artifact: four consumer applications build their
-# auth-api image from it. A broken Dockerfile therefore breaks four deployments
-# while a TypeScript-only CI run stays green. This workflow builds the image and
-# proves it boots and serves /health, and it runs only when something that can
-# change the image changes.
+# The Dockerfile is the published image. A broken Dockerfile breaks every
+# consumer while a TypeScript-only CI run stays green. This workflow builds the
+# image and proves it boots and serves /health, and it runs only when something
+# that can change the image changes.
 #
-# Nothing is published. Each consumer builds its own image.
+# Nothing is published here. Published images come only from version tags via
+# publish.yml.
 
 on:
   pull_request:

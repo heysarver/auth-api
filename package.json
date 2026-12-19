@@ -1,7 +1,7 @@
 {
   "name": "auth-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "Authentication API built on Express and better-auth",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon --exec 'tsx --env-file=.env --import ./src/instrumentation.ts src/index.ts'",
@@ -15,7 +15,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.31",
