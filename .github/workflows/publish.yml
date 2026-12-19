@@ -66,6 +66,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ github.repository }}-migrations
+          # The action derives title/description from the repository; name this
+          # image so the two packages are not indistinguishable in metadata.
+          labels: |
+            org.opencontainers.image.title=auth-api-migrations
+            org.opencontainers.image.description=Liquibase migration image for the Authentication API
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
