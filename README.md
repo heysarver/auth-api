@@ -160,6 +160,23 @@ docker run -p 3002:3002 --env-file .env auth-api:latest
 - Node runs as PID 1 and receives SIGTERM directly; `src/lib/shutdown.ts` drains HTTP, Postgres, Redis and telemetry
 - Production-only dependencies
 
+### Published image
+
+Tagged releases publish a multi-arch (linux/amd64, linux/arm64) runtime image to the GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/heysarver/auth-api:1.0.0
+```
+
+The exact version (`1.0.0`), minor (`1.0`), major (`1`) and `sha-<short>` tags are published; `latest` points at the newest release. Pin the digest printed in the publish run summary for a fixed reference.
+
+Publishing happens only from `v*` tags via `.github/workflows/publish.yml`. Every release carries a signed build-provenance attestation and a signed SPDX SBOM attestation:
+
+```bash
+gh attestation verify oci://ghcr.io/heysarver/auth-api@sha256:<digest> --repo heysarver/auth-api
+gh attestation verify oci://ghcr.io/heysarver/auth-api@sha256:<digest> --repo heysarver/auth-api --predicate-type https://spdx.dev/Document/v2.3
+```
+
 ## 📝 Environment Variables
 
 | Variable | Description | Default |

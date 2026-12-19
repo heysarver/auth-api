@@ -1,9 +1,8 @@
 name: CI
 
-# Validation only. This repository publishes no images: each consumer
-# application builds its own auth-api image (see PR #181). The job here
-# answers one question for a pull request: does this tree lint, compile,
-# and pass its tests.
+# Validation only. The job here answers one question for a pull request: does
+# this tree lint, compile, and pass its tests. Published images come only from
+# version tags via publish.yml.
 on:
   pull_request:
   push:
