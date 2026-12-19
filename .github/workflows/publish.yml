@@ -1,10 +1,12 @@
-name: Publish image
+name: Publish images
 
-# Publishes the public runtime image to GHCR from a version tag.
-# Pull-request builds live in docker.yml and never hold registry write access.
-# This job is the only place `packages: write` may appear.
+# Publishes the public runtime image and the migrations image to GHCR from a
+# version tag. Both images always carry the same version tags, so a release is
+# one version pair. Pull-request builds live in docker.yml and never hold
+# registry write access. This job is the only place `packages: write` may
+# appear.
 #
-# Consumers pin the digest printed in the run summary.
+# Consumers pin the digests printed in the run summary.
 
 on:
   push:
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -46,7 +48,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Docker metadata
+      - name: Docker metadata (runtime)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
@@ -59,17 +61,33 @@ jobs:
           flavor: |
             latest=auto
 
-      # GHCR has no immutable tags. Refuse to republish a version that exists.
+      - name: Docker metadata (migrations)
+        id: meta_migrations
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ghcr.io/${{ github.repository }}-migrations
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=sha,prefix=sha-,format=short
+          flavor: |
+            latest=auto
+
+      # GHCR has no immutable tags. Refuse to republish a version that exists on
+      # either image, so the pair is always released together.
       - name: Refuse to overwrite an existing version
         run: |
           set -euo pipefail
           V="${GITHUB_REF_NAME#v}"
-          if docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY}:${V}" >/dev/null 2>&1; then
-            echo "::error::ghcr.io/${GITHUB_REPOSITORY}:${V} already exists; cut a new patch version"
-            exit 1
-          fi
+          for image in "${GITHUB_REPOSITORY}" "${GITHUB_REPOSITORY}-migrations"; do
+            if docker buildx imagetools inspect "ghcr.io/${image}:${V}" >/dev/null 2>&1; then
+              echo "::error::ghcr.io/${image}:${V} already exists; cut a new patch version"
+              exit 1
+            fi
+          done
 
-      - name: Build and push
+      - name: Build and push runtime image
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -80,12 +98,12 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=auth-api
+          cache-to: type=gha,mode=max,scope=auth-api
 
       # Signed SBOM attestation. The buildx `sbom: true` attachment is unsigned
       # and is not visible to `gh attestation verify`.
-      - name: Generate SBOM
+      - name: Generate runtime SBOM
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
           image: ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}
@@ -95,14 +113,14 @@ jobs:
           output-file: auth-api.spdx.json
           upload-artifact: false
 
-      - name: Attest build provenance
+      - name: Attest runtime build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      - name: Attest SBOM
+      - name: Attest runtime SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-name: ghcr.io/${{ github.repository }}
@@ -110,14 +128,55 @@ jobs:
           sbom-path: auth-api.spdx.json
           push-to-registry: true
 
-      - name: Write the digest to the job summary
+      - name: Build and push migrations image
+        id: build_migrations
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./migrations
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta_migrations.outputs.tags }}
+          labels: ${{ steps.meta_migrations.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=auth-api-migrations
+          cache-to: type=gha,mode=max,scope=auth-api-migrations
+
+      - name: Generate migrations SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          image: ghcr.io/${{ github.repository }}-migrations@${{ steps.build_migrations.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          output-file: auth-api-migrations.spdx.json
+          upload-artifact: false
+
+      - name: Attest migrations build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}-migrations
+          subject-digest: ${{ steps.build_migrations.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attest migrations SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}-migrations
+          subject-digest: ${{ steps.build_migrations.outputs.digest }}
+          sbom-path: auth-api-migrations.spdx.json
+          push-to-registry: true
+
+      - name: Write the digests to the job summary
         run: |
           {
             echo "### Published"
             echo
             echo '```'
             echo "ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
+            echo "ghcr.io/${{ github.repository }}-migrations@${{ steps.build_migrations.outputs.digest }}"
             echo '```'
             echo
-            echo "Tags: ${{ steps.meta.outputs.tags }}"
+            echo "Runtime tags: ${{ steps.meta.outputs.tags }}"
+            echo "Migrations tags: ${{ steps.meta_migrations.outputs.tags }}"
           } >> "$GITHUB_STEP_SUMMARY"

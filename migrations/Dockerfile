@@ -8,6 +8,14 @@ FROM liquibase/liquibase:4.30-alpine
 # so this image remains deterministic when Alpine mirrors are unavailable.
 USER liquibase
 
+# OCI metadata. org.opencontainers.image.source links the GHCR package to this
+# repository; the publish workflow overrides these with version and revision
+# labels.
+LABEL org.opencontainers.image.source="https://github.com/heysarver/auth-api" \
+      org.opencontainers.image.title="auth-api-migrations" \
+      org.opencontainers.image.description="Liquibase migration image for the Authentication API" \
+      org.opencontainers.image.licenses="MIT"
+
 # Set working directory
 WORKDIR /liquibase/changelog
 
