@@ -53,7 +53,7 @@ request without `code_challenge` is rejected with `error=invalid_request`.
 
 ## Version gate (GHSA-p2fr-6hmx-4528)
 
-- Advisory floor `1.7.0`; pinned, end-to-end-verified floor `1.7.30`.
+- Advisory floor `1.7.0`; pinned, end-to-end-verified floor `1.7.31`.
 - Malformed versions (`1.7`, `v1.7.7`, `""`, `1.7.7-`, whitespace) are rejected
   — never coerced.
 - Any prerelease (`1.7.0-beta.9`, `1.8.0-rc.1`) is rejected.
@@ -106,8 +106,8 @@ liquibase --changeLogFile=migrations/changelog/db.changelog-marketkit-oauth.yaml
 
 ## Build / registry target
 
-- Extension build context: `Dockerfile.marketkit` (pins better-auth 1.7.30 +
-  `@better-auth/oauth-provider` 1.7.30).
+- Extension build context: `Dockerfile.marketkit` (pins better-auth 1.7.31 +
+  `@better-auth/oauth-provider` 1.7.31).
 - Base builds: `Dockerfile` / `Dockerfile.dev` (unchanged, base behaviour).
 - Registry target: `marketkit/auth-api:<tag>`; this build's tag is
   `marketkit-oauth-provider-177-extension`. The shared/global auth-api image is
@@ -117,5 +117,5 @@ liquibase --changeLogFile=migrations/changelog/db.changelog-marketkit-oauth.yaml
 
 `applyMarketKitOAuthExtension(plugins, env)` builds the real plugin and calls
 `assertProviderCompatible(plugin.version)`, which throws when the installed
-provider is below `1.7.30`. This build pins the verified pair; a future bump must
+provider is below `1.7.31`. This build pins the verified pair; a future bump must
 re-run the isolated flow test.
