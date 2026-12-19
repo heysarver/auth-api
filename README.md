@@ -160,21 +160,27 @@ docker run -p 3002:3002 --env-file .env auth-api:latest
 - Node runs as PID 1 and receives SIGTERM directly; `src/lib/shutdown.ts` drains HTTP, Postgres, Redis and telemetry
 - Production-only dependencies
 
-### Published image
+### Published images
 
-Tagged releases publish a multi-arch (linux/amd64, linux/arm64) runtime image to the GitHub Container Registry:
+Tagged releases publish two multi-arch (linux/amd64, linux/arm64) images to the GitHub Container Registry with the same version tags:
 
 ```bash
-docker pull ghcr.io/heysarver/auth-api:1.0.0
+docker pull ghcr.io/heysarver/auth-api:1.0.1
+docker pull ghcr.io/heysarver/auth-api-migrations:1.0.1
 ```
 
-The exact version (`1.0.0`), minor (`1.0`), major (`1`) and `sha-<short>` tags are published; `latest` points at the newest release. Pin the digest printed in the publish run summary for a fixed reference.
+- `ghcr.io/heysarver/auth-api` is the runtime API.
+- `ghcr.io/heysarver/auth-api-migrations` runs the Liquibase migrations. It reads `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `ENVIRONMENT`, creates the `auth` and `liquibase` schemas, and applies `db.changelog-master.yaml`.
 
-Publishing happens only from `v*` tags via `.github/workflows/publish.yml`. Every release carries a signed build-provenance attestation and a signed SPDX SBOM attestation:
+The exact version (`1.0.1`), minor (`1.0`), major (`1`) and `sha-<short>` tags are published on both images; `latest` points at the newest release. Pin the digests printed in the publish run summary for a fixed reference.
+
+Publishing happens only from `v*` tags via `.github/workflows/publish.yml`, which builds, attests and pushes both images in one run. Every image carries a signed build-provenance attestation and a signed SPDX SBOM attestation:
 
 ```bash
 gh attestation verify oci://ghcr.io/heysarver/auth-api@sha256:<digest> --repo heysarver/auth-api
 gh attestation verify oci://ghcr.io/heysarver/auth-api@sha256:<digest> --repo heysarver/auth-api --predicate-type https://spdx.dev/Document/v2.3
+gh attestation verify oci://ghcr.io/heysarver/auth-api-migrations@sha256:<digest> --repo heysarver/auth-api
+gh attestation verify oci://ghcr.io/heysarver/auth-api-migrations@sha256:<digest> --repo heysarver/auth-api --predicate-type https://spdx.dev/Document/v2.3
 ```
 
 ## 📝 Environment Variables
