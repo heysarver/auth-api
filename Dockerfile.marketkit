@@ -5,9 +5,9 @@
 # same better-auth version with no provider dependency and never enables the
 # extension. Registry target: marketkit/auth-api:<tag>.
 #
-# Pins (verified compatible pair; gate requires >= 1.7.30 — GHSA-p2fr-6hmx-4528):
-#   better-auth                 1.7.30
-#   @better-auth/oauth-provider 1.7.30  (peer: better-auth ^1.7.30)
+# Pins (verified compatible pair; gate requires >= 1.7.31 — GHSA-p2fr-6hmx-4528):
+#   better-auth                 1.7.31
+#   @better-auth/oauth-provider 1.7.31  (peer: better-auth ^1.7.31)
 #
 # At runtime the extension is inert unless MARKETKIT_OAUTH_ENABLED=true, so the
 # default behaviour of this image is the pinned base service.
@@ -17,8 +17,8 @@ FROM node:${NODE_VERSION} AS builder
 WORKDIR /app
 
 # Pin the extension dependency pair explicitly (exact versions, no ranges).
-ARG BETTER_AUTH_VERSION=1.7.30
-ARG MARKETKIT_OAUTH_PROVIDER_VERSION=1.7.30
+ARG BETTER_AUTH_VERSION=1.7.31
+ARG MARKETKIT_OAUTH_PROVIDER_VERSION=1.7.31
 
 COPY package*.json ./
 # Install the base tree, then force the exact compatible provider pair. --save
@@ -39,8 +39,8 @@ RUN addgroup -g 1001 -S nodejs && \
 
 WORKDIR /app
 
-ARG BETTER_AUTH_VERSION=1.7.30
-ARG MARKETKIT_OAUTH_PROVIDER_VERSION=1.7.30
+ARG BETTER_AUTH_VERSION=1.7.31
+ARG MARKETKIT_OAUTH_PROVIDER_VERSION=1.7.31
 
 COPY package*.json ./
 RUN npm ci --omit=dev && \
