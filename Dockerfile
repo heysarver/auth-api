@@ -10,7 +10,7 @@
 # PRs #177/#178): the tag pin is the level of reproducibility this repository
 # maintains, and #182 landed it at the same patch CI runs. A digest would pin
 # harder but also freeze security updates behind a manual bump nobody owns.
-ARG NODE_VERSION=24.22.2-alpine
+ARG NODE_VERSION=24.24.0-alpine
 FROM node:${NODE_VERSION} AS builder
 
 WORKDIR /app
