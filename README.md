@@ -255,7 +255,7 @@ audience; the repository does not hard-code a downstream system or audience.
 `createBetterAuthWorkloadTokenAdapter` is the temporary compatibility boundary
 for the Better Auth JWT plugin. It supplies the missing workload claim and
 verification profile while keeping route dependencies stable for a later native
-Better Auth replacement. The repository currently ships Better Auth 1.7.31.
+Better Auth replacement. The repository currently ships Better Auth 1.7.32.
 
 The principal flow is deliberately registrar-to-workload-client:
 
