@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 
 describe('reviewed Nodemailer production contract', () => {
   it('uses the reviewed patched parser and transport build', () => {
-    expect(require('nodemailer/package.json').version).toBe('10.6.11');
+    expect(require('nodemailer/package.json').version).toBe('11.2.0');
   });
   it('delivers the actual sendMail shape through bounded loopback SMTP', async () => {
     let received = '';
