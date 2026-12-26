@@ -159,7 +159,15 @@ export const auth = betterAuth({
           audience: process.env.JWT_AUDIENCE || process.env.BETTER_AUTH_URL || "http://localhost:3002",
           expirationTime: "24h",
           // Bind every bearer JWT to its durable Better Auth session revision.
-          definePayload: ({ session }) => ({ jti: session.id }),
+          // definePayload replaces the default user payload, so the claims
+          // core-api reads (email for the invite email restriction, and
+          // emailVerified/name for user info) must be carried explicitly.
+          definePayload: ({ user, session }) => ({
+            jti: session.id,
+            email: user.email,
+            emailVerified: user.emailVerified,
+            name: user.name,
+          }),
         },
       }),
     ],
