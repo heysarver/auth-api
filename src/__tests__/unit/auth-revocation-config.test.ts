@@ -6,7 +6,10 @@ interface JwtPluginConfig {
   options: {
     jwt: {
       audience: string;
-      definePayload: (session: { session: { id: string } }) => Record<string, unknown>;
+      definePayload: (session: {
+        user: { email: string; emailVerified: boolean; name: string };
+        session: { id: string };
+      }) => Record<string, unknown>;
     };
   };
 }
@@ -26,13 +29,25 @@ describe("durable bearer revocation configuration", () => {
     expect(config.emailAndPassword.revokeSessionsOnPasswordReset).toBe(true);
   });
 
-  it("issues a minimal session-bound JWT revision", () => {
+  it("issues a session-bound JWT with identity claims", () => {
     const jwtPlugin = config.plugins.find((plugin) => plugin.id === "jwt");
 
     expect(jwtPlugin).toBeDefined();
     expect(jwtPlugin?.options.jwt.audience).toBe("http://localhost:3002");
-    expect(jwtPlugin?.options.jwt.definePayload({ session: { id: "session-revision" } })).toEqual({
+    expect(
+      jwtPlugin?.options.jwt.definePayload({
+        user: {
+          email: "user@example.com",
+          emailVerified: true,
+          name: "Test User",
+        },
+        session: { id: "session-revision" },
+      }),
+    ).toEqual({
       jti: "session-revision",
+      email: "user@example.com",
+      emailVerified: true,
+      name: "Test User",
     });
   });
 
