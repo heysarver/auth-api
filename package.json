@@ -1,6 +1,6 @@
 {
   "name": "auth-api",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Authentication API built on Express and better-auth",
   "main": "index.js",
   "scripts": {
